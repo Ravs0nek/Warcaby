@@ -1,0 +1,132 @@
+@startuml class-diagram
+skinparam classAttributeIconSize 0
+
+package "com.checkers.common" {
+    enum PieceColor {
+        WHITE
+        BLACK
+        + opposite(): PieceColor
+    }
+
+    class Position {
+        - row: int
+        - col: int
+        + {static} fromNotation(notation: String): Position
+        + toNotation(): String
+    }
+
+    class Piece {
+        - color: PieceColor
+        - isKing: boolean
+        + promoteToKing(): void
+    }
+
+    class Field {
+        - position: Position
+        - isDark: boolean
+        - piece: Piece
+        + isEmpty(): boolean
+    }
+
+    class Board {
+        + {static} SIZE: int = 8
+        - fields: Field[][]
+        + getField(pos: Position): Field
+        + movePiece(from: Position, to: Position): void
+        + removePiece(pos: Position): void
+        + countPieces(color: PieceColor): int
+    }
+
+    class BoardFactory <<Factory>> {
+        + {static} createStandardBoard(): Board
+        + {static} createEmptyBoard(): Board
+    }
+
+    interface RuleSet <<Strategy>> {
+        + isValidMove(board: Board, from: Position, to: Position, color: PieceColor): boolean
+        + executeMove(board: Board, from: Position, to: Position): void
+        + hasAnyValidMoves(board: Board, color: PieceColor): boolean
+    }
+
+    class Iteration1RuleSet {
+        + isValidMove(...): boolean
+        + executeMove(...): void
+        + hasAnyValidMoves(...): boolean
+    }
+
+    class MoveCommand <<Command>> {
+        - playerColor: PieceColor
+        - from: Position
+        - to: Position
+        + {static} fromNotation(color: PieceColor, notation: String): MoveCommand
+    }
+
+    Iteration1RuleSet ..|> RuleSet
+    Board "1" *-- "64" Field
+    Field "1" o-- "0..1" Piece
+    Field "1" --> "1" Position
+    Piece "1" --> "1" PieceColor
+    BoardFactory ..> Board : creates
+}
+
+package "com.checkers.server" {
+    interface GameState <<State>> {
+        + handleMove(session: GameSession, color: PieceColor, move: String): void
+    }
+
+    class WaitingForPlayersState
+    class TurnState
+    class GameOverState
+
+    class GameSession {
+        - board: Board
+        - ruleSet: RuleSet
+        - players: Map<PieceColor, ClientHandler>
+        - currentState: GameState
+        + registerPlayer(handler: ClientHandler): PieceColor
+        + processMove(color: PieceColor, move: String): void
+        + broadcast(message: String): void
+    }
+
+    class ClientHandler {
+        - socket: Socket
+        - session: GameSession
+        - playerColor: PieceColor
+        + run(): void
+        + sendMessage(msg: String): void
+    }
+
+    class GameServer {
+        + {static} main(args: String[]): void
+    }
+
+    WaitingForPlayersState ..|> GameState
+    TurnState ..|> GameState
+    GameOverState ..|> GameState
+    GameSession "1" o-- "1" GameState
+    GameSession "1" *-- "1" Board
+    GameSession "1" --> "1" RuleSet
+    GameSession "1" o-- "0..2" ClientHandler
+    TurnState ..> MoveCommand : uses
+    GameServer ..> GameSession : creates
+}
+
+package "com.checkers.client" {
+    class ConsoleView {
+        + renderBoard(board: Board): void
+        + showMessage(msg: String): void
+    }
+
+    class GameClient {
+        - localBoard: Board
+        - ruleSet: RuleSet
+        - view: ConsoleView
+        - myColor: PieceColor
+        + start(): void
+    }
+
+    GameClient "1" *-- "1" ConsoleView
+    GameClient "1" *-- "1" Board
+    GameClient "1" --> "1" RuleSet
+}
+@enduml

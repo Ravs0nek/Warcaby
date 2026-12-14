@@ -1,0 +1,29 @@
+@startuml
+actor "Gracz 1 (WHITE)" as Player1
+participant "GameClient (WHITE)" as Client1
+participant "ClientHandler (WHITE)" as Handler1
+participant "GameSession" as Session
+participant "TurnState" as State
+participant "Iteration1RuleSet" as Rules
+participant "Board" as Board
+participant "ClientHandler (BLACK)" as Handler2
+participant "GameClient (BLACK)" as Client2
+
+Player1 -> Client1 : wpisuje "A3-B4"
+Client1 -> Handler1 : wysyła "MOVE A3-B4" (Socket)
+Handler1 -> Session : processMove(WHITE, "A3-B4")
+Session -> State : handleMove(session, WHITE, "A3-B4")
+State -> Rules : isValidMove(board, A3, B4, WHITE)
+Rules --> State : true
+State -> Rules : executeMove(board, A3, B4)
+Rules -> Board : movePiece(A3, B4)
+State -> Session : broadcast("VALID_MOVE A3-B4")
+Session -> Handler1 : sendMessage("VALID_MOVE A3-B4")
+Session -> Handler2 : sendMessage("VALID_MOVE A3-B4")
+Handler1 --> Client1 : "VALID_MOVE A3-B4"
+Handler2 --> Client2 : "VALID_MOVE A3-B4"
+Client1 -> Client1 : aktualizuje localBoard i renderuje konsolę
+Client2 -> Client2 : aktualizuje localBoard i renderuje konsolę
+State -> Session : setState(new TurnState(BLACK))
+State -> Session : broadcast("TURN BLACK")
+@enduml

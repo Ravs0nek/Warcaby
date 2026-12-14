@@ -1,7 +1,7 @@
 package com.checkers.server;
 
+import com.checkers.common.MoveCommand;
 import com.checkers.common.PieceColor;
-import com.checkers.common.Position;
 
 public class TurnState implements GameState {
     private final PieceColor activeColor;
@@ -17,27 +17,20 @@ public class TurnState implements GameState {
             return;
         }
 
-        String[] parts = moveNotation.split("-");
-        if (parts.length != 2) {
-            session.sendToPlayer(playerColor, "INVALID_MOVE Niepoprawny format. Użyj np. A3-B4");
-            return;
-        }
-
         try {
-            Position from = Position.fromNotation(parts[0].trim());
-            Position to = Position.fromNotation(parts[1].trim());
+            MoveCommand command = MoveCommand.fromNotation(playerColor, moveNotation);
 
-            if (!session.getRuleSet().isValidMove(session.getBoard(), from, to, playerColor)) {
+            if (!session.getRuleSet().isValidMove(
+                    session.getBoard(), command.getFrom(), command.getTo(), command.getPlayerColor())) {
                 session.sendToPlayer(playerColor, "INVALID_MOVE Ruch niedozwolony przez zasady gry.");
                 return;
             }
 
-            session.getRuleSet().executeMove(session.getBoard(), from, to);
-            session.broadcast("VALID_MOVE " + from.toNotation() + "-" + to.toNotation());
+            session.getRuleSet().executeMove(session.getBoard(), command.getFrom(), command.getTo());
+            session.broadcast("VALID_MOVE " + command.toNotation());
 
             PieceColor nextColor = activeColor.opposite();
 
-            // Sprawdzenie warunku końca gry (brak pionów lub brak legalnych ruchów przeciwnika)
             if (session.getBoard().countPieces(nextColor) == 0
                     || !session.getRuleSet().hasAnyValidMoves(session.getBoard(), nextColor)) {
                 session.setState(new GameOverState(activeColor));

@@ -1,8 +1,6 @@
 package com.checkers.server;
 
-import com.checkers.common.Board;
-import com.checkers.common.PieceColor;
-import com.checkers.common.Position;
+import com.checkers.common.Iteration1RuleSet;
 import com.checkers.common.RuleSet;
 
 import java.io.IOException;
@@ -13,28 +11,8 @@ public class GameServer {
     public static final int DEFAULT_PORT = 8888;
 
     public static void main(String[] args) {
-        // Tymczasowy stub reguł na Dzień 1 (jutro zostanie zastąpiony przez Iteration1RuleSet)
-        RuleSet temporaryRuleSet = new RuleSet() {
-            @Override
-            public boolean isValidMove(Board board, Position from, Position to, PieceColor playerColor) {
-                return board.getPieceAt(from) != null
-                        && board.getPieceAt(from).getColor() == playerColor
-                        && board.getField(to).isDark()
-                        && board.getField(to).isEmpty();
-            }
-
-            @Override
-            public void executeMove(Board board, Position from, Position to) {
-                board.movePiece(from, to);
-            }
-
-            @Override
-            public boolean hasAnyValidMoves(Board board, PieceColor playerColor) {
-                return true;
-            }
-        };
-
-        GameSession session = new GameSession(temporaryRuleSet);
+        RuleSet ruleSet = new Iteration1RuleSet();
+        GameSession session = new GameSession(ruleSet);
         System.out.println("Serwer warcabów uruchomiony na porcie " + DEFAULT_PORT + "...");
 
         try (ServerSocket serverSocket = new ServerSocket(DEFAULT_PORT)) {
